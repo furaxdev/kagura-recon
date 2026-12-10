@@ -1,0 +1,72 @@
+{
+  "_note": "Catalogue de failles d'élévation de privilèges locales (Android / noyau Linux). 'fixed_patch' = premier niveau de correctif Android (AAAA-MM) qui ferme la faille. Chaque entrée doit citer une source. Étendre au besoin : le programme compare simplement fixed_patch à ton niveau de correctif.",
+  "cves": [
+    {
+      "id": "CVE-2019-2215",
+      "name": "Bad Binder",
+      "component": "binder (noyau Linux)",
+      "type": "use-after-free",
+      "effect": "root temporaire (lecture/écriture noyau -> shell root, SELinux désactivé)",
+      "fixed_patch": "2019-10",
+      "kernels": ["4.4", "4.9", "3.18", "4.14"],
+      "arch": ["arm64-v8a"],
+      "notes": "Corrigée dans le bulletin Android d'octobre 2019. Exploits publics : qu1ckr00t (PoC Pixel 2), portage Sony pour TV Bravia Android 8 (poc-bravia.c), module Metasploit binder_uaf. Les offsets sont propres au noyau : il faut les recalculer depuis les sources du noyau de l'appareil.",
+      "sources": [
+        "https://googleprojectzero.github.io/0days-in-the-wild/0day-RCAs/2019/CVE-2019-2215.html",
+        "https://github.com/grant-h/qu1ckr00t",
+        "https://nvd.nist.gov/vuln/detail/cve-2019-2215"
+      ]
+    },
+    {
+      "id": "CVE-2016-5195",
+      "name": "DirtyCOW",
+      "component": "noyau Linux (madvise/COW)",
+      "type": "race condition",
+      "effect": "root temporaire historique",
+      "fixed_patch": "2016-11",
+      "kernels": ["3.x", "4.4"],
+      "arch": ["arm64-v8a", "armeabi-v7a"],
+      "notes": "Exemple de faille FERMÉE : corrigée fin 2016, donc inutile sur un appareil dont le niveau de correctif est postérieur. Sert de témoin de comparaison.",
+      "sources": [
+        "https://nvd.nist.gov/vuln/detail/CVE-2016-5195"
+      ]
+    }
+  ],
+  "checklist": [
+    {
+      "step": "Sauvegarder",
+      "detail": "Photos et fichiers hors du téléphone avant toute exécution de code noyau.",
+      "cmd": null
+    },
+    {
+      "step": "Activer le débogage USB",
+      "detail": "Réglages > À propos > numéro de build x7, puis Options développeur > Débogage USB.",
+      "cmd": null
+    },
+    {
+      "step": "Vérifier la connexion",
+      "detail": "Le téléphone doit apparaître avec l'état 'device'.",
+      "cmd": "adb devices -l"
+    },
+    {
+      "step": "Confirmer le niveau de correctif",
+      "detail": "C'est le chiffre qui décide de tout : s'il est antérieur à fixed_patch, la faille est ouverte.",
+      "cmd": "adb shell getprop ro.build.version.security_patch"
+    },
+    {
+      "step": "Récupérer les sources du noyau de l'appareil",
+      "detail": "Sony publie le noyau de chaque modèle. Servent à retrouver les offsets (task_struct, addr_limit) attendus par le PoC.",
+      "cmd": null
+    },
+    {
+      "step": "Compiler le PoC en arm64",
+      "detail": "Chaîne de compilation croisée aarch64 (NDK ou gcc-aarch64-linux-gnu), binaire statique.",
+      "cmd": "aarch64-linux-gnu-gcc -static -O2 poc.c -o poc"
+    },
+    {
+      "step": "Pousser et exécuter",
+      "detail": "Le binaire tourne via adb, en tant qu'utilisateur 'shell'. Résultat attendu : shell uid=0, TEMPORAIRE (perdu au reboot).",
+      "cmd": "adb push poc /data/local/tmp/poc && adb shell chmod 755 /data/local/tmp/poc && adb shell /data/local/tmp/poc"
+    }
+  ]
+}
